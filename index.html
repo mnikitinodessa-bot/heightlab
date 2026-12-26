@@ -232,6 +232,20 @@
     .sleep-dot.lvl-3 { background: #1f9d63; } /* 7 - 7.9 ч */
     .sleep-dot.lvl-4 { background: #34d399; } /* 8 - 8.9 ч */
     .sleep-dot.lvl-5 { background: #f59e0b; } /* 9+ ч */
+
+    .gp-accordion {
+      display: grid;
+      grid-template-rows: 0fr;
+      transition: grid-template-rows 0.22s ease, opacity 0.2s ease;
+      opacity: 0;
+    }
+    .gp-accordion.open {
+      grid-template-rows: 1fr;
+      opacity: 1;
+    }
+    .gp-accordion-inner {
+      overflow: hidden;
+    }
   </style>
 </head>
 <body>
@@ -452,28 +466,41 @@
 
             <!-- Grandparents Accordion (Optional) -->
             <div class="pt-1">
-              <button id="toggleGpBtn" type="button" class="w-full flex items-center justify-between py-2 text-[12.5px] font-medium" style="color: var(--tg-hint);">
-                <span>Рост бабушек и дедушек (опционально)</span>
-                <svg id="gpChevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="transition-transform">
+              <button id="toggleGpBtn" type="button" class="w-full flex items-center justify-between gap-2 py-2.5 px-3 rounded-xl text-[12.5px] font-medium transition hover:bg-white/[0.04]" style="background: var(--tg-surface-2); color: var(--tg-text); border: 1px solid rgba(255,255,255,0.06);">
+                <span class="flex items-center gap-2">
+                  <span>Бабушки и дедушки</span>
+                  <span id="gpCountBadge" class="text-[10.5px] px-2 py-0.5 rounded-full font-semibold" style="background: rgba(255,255,255,0.07); color: var(--tg-hint);">опц.</span>
+                </span>
+                <svg id="gpChevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="transition: transform 0.22s ease; color: var(--tg-hint);">
                   <polyline points="6 9 12 15 18 9" />
                 </svg>
               </button>
-              <div id="gpPanel" class="hidden grid grid-cols-2 gap-2.5 pt-1 pb-1">
-                <div>
-                  <label class="text-[11px] block mb-1" style="color: var(--tg-hint);">Дедушка (папа)</label>
-                  <input id="gfFatherInput" type="number" min="140" max="220" placeholder="напр. 182" class="w-full px-3 py-2 rounded-xl text-[13px] outline-none border border-white/[0.08] focus:border-[#2ea6ff]" style="background: var(--tg-surface-2); color: #fff;" />
-                </div>
-                <div>
-                  <label class="text-[11px] block mb-1" style="color: var(--tg-hint);">Бабушка (папа)</label>
-                  <input id="gmFatherInput" type="number" min="135" max="205" placeholder="напр. 166" class="w-full px-3 py-2 rounded-xl text-[13px] outline-none border border-white/[0.08] focus:border-[#2ea6ff]" style="background: var(--tg-surface-2); color: #fff;" />
-                </div>
-                <div>
-                  <label class="text-[11px] block mb-1" style="color: var(--tg-hint);">Дедушка (мама)</label>
-                  <input id="gfMotherInput" type="number" min="140" max="220" placeholder="напр. 178" class="w-full px-3 py-2 rounded-xl text-[13px] outline-none border border-white/[0.08] focus:border-[#2ea6ff]" style="background: var(--tg-surface-2); color: #fff;" />
-                </div>
-                <div>
-                  <label class="text-[11px] block mb-1" style="color: var(--tg-hint);">Бабушка (мама)</label>
-                  <input id="gmMotherInput" type="number" min="135" max="205" placeholder="напр. 162" class="w-full px-3 py-2 rounded-xl text-[13px] outline-none border border-white/[0.08] focus:border-[#2ea6ff]" style="background: var(--tg-surface-2); color: #fff;" />
+              <div id="gpPanel" class="gp-accordion">
+                <div class="gp-accordion-inner">
+                  <div class="pt-3 pb-1 space-y-2.5">
+                    <div class="grid grid-cols-2 gap-2.5">
+                      <div>
+                        <label class="text-[11px] block mb-1" style="color: var(--tg-hint);">Дедушка (папа)</label>
+                        <input id="gfFatherInput" type="number" inputmode="numeric" min="140" max="220" placeholder="напр. 186" class="w-full px-3 py-2 rounded-xl text-[13px] outline-none border border-white/[0.08] focus:border-[#2ea6ff]" style="background: var(--tg-surface-2); color: #fff;" />
+                      </div>
+                      <div>
+                        <label class="text-[11px] block mb-1" style="color: var(--tg-hint);">Бабушка (папа)</label>
+                        <input id="gmFatherInput" type="number" inputmode="numeric" min="135" max="205" placeholder="напр. 170" class="w-full px-3 py-2 rounded-xl text-[13px] outline-none border border-white/[0.08] focus:border-[#2ea6ff]" style="background: var(--tg-surface-2); color: #fff;" />
+                      </div>
+                      <div>
+                        <label class="text-[11px] block mb-1" style="color: var(--tg-hint);">Дедушка (мама)</label>
+                        <input id="gfMotherInput" type="number" inputmode="numeric" min="140" max="220" placeholder="напр. 180" class="w-full px-3 py-2 rounded-xl text-[13px] outline-none border border-white/[0.08] focus:border-[#2ea6ff]" style="background: var(--tg-surface-2); color: #fff;" />
+                      </div>
+                      <div>
+                        <label class="text-[11px] block mb-1" style="color: var(--tg-hint);">Бабушка (мама)</label>
+                        <input id="gmMotherInput" type="number" inputmode="numeric" min="135" max="205" placeholder="напр. 162" class="w-full px-3 py-2 rounded-xl text-[13px] outline-none border border-white/[0.08] focus:border-[#2ea6ff]" style="background: var(--tg-surface-2); color: #fff;" />
+                      </div>
+                    </div>
+                    <div class="flex items-center justify-between text-[11px] px-0.5">
+                      <span id="gpEffectText" style="color: var(--tg-hint);">Введи хотя бы одно значение — поправка учтётся автоматически</span>
+                      <button id="clearGpBtn" type="button" class="underline hover:text-white shrink-0 ml-2" style="color: var(--tg-hint);">Сбросить</button>
+                    </div>
+                  </div>
                 </div>
               </div>
             </div>
@@ -828,8 +855,9 @@
         </div>
 
         <div class="flex justify-center">
-          <div class="w-full max-w-[240px] aspect-[9/16] rounded-xl overflow-hidden border border-white/[0.08] shadow-2xl" style="background: #0e1621;">
-            <canvas id="storyCanvas" width="1080" height="1920" class="w-full h-full block"></canvas>
+          <div class="w-full max-w-[240px] aspect-[9/16] rounded-xl overflow-hidden border border-white/[0.08] shadow-2xl relative" style="background: #0e1621;">
+            <canvas id="storyCanvas" width="1080" height="1920" class="hidden"></canvas>
+            <img id="storyImgPreview" alt="Карточка прогноза HeightLab" class="w-full h-full block object-cover" />
           </div>
         </div>
 
@@ -845,6 +873,9 @@
           <button id="copyStoryCaptionBtn" type="button" class="py-2.5 px-3 rounded-xl text-[13px] font-medium flex items-center justify-center gap-1.5 transition active:scale-[0.98]" style="background: #232e3c; color: #f5f5f5; border: 1px solid rgba(255,255,255,0.08);">
             Скопировать текст
           </button>
+        </div>
+        <div class="text-[10.5px] text-center leading-snug" style="color: var(--tg-hint);">
+          В Telegram на ПК можно также нажать ПКМ по картинке → «Сохранить изображение как…»
         </div>
       </div>
     </div>
@@ -1078,7 +1109,8 @@
           habitScore,
           endAge,
           percentile,
-          gpCount: gpVals.length
+          gpCount: gpVals.length,
+          gpShift: Number(gpShift.toFixed(1))
         };
       }
 
@@ -1295,10 +1327,22 @@
         document.getElementById('sleepInput').value = state.sleep;
         document.getElementById('sportInput').value = state.sport;
         document.getElementById('nutritionInput').value = state.nutrition;
-        document.getElementById('gfFatherInput').value = state.gfFather || '';
-        document.getElementById('gmFatherInput').value = state.gmFather || '';
-        document.getElementById('gfMotherInput').value = state.gfMother || '';
-        document.getElementById('gmMotherInput').value = state.gmMother || '';
+        const gpBadge = document.getElementById('gpCountBadge');
+        const gpEffect = document.getElementById('gpEffectText');
+        if (gpBadge && gpEffect) {
+          if (res.gpCount > 0) {
+            const s = res.gpShift > 0 ? `+${res.gpShift.toFixed(1)}` : `${res.gpShift.toFixed(1)}`;
+            gpBadge.textContent = `${res.gpCount}/4 · ${s} см`;
+            gpBadge.style.background = 'rgba(46, 166, 255, 0.16)';
+            gpBadge.style.color = '#2ea6ff';
+            gpEffect.textContent = `Поправка по поколениям: ${s} см к базе Таннера`;
+          } else {
+            gpBadge.textContent = 'опц.';
+            gpBadge.style.background = 'rgba(255,255,255,0.07)';
+            gpBadge.style.color = '#7f91a4';
+            gpEffect.textContent = 'Введи хотя бы одно значение — поправка учтётся автоматически';
+          }
+        }
 
         document.querySelectorAll('[data-stage]').forEach((btn) => {
         btn.addEventListener('click', () => {
@@ -1308,11 +1352,27 @@
         });
       });
 
+      // Populate grandparent inputs once on init (prevents cursor jumping while typing)
+      document.getElementById('gfFatherInput').value = state.gfFather || '';
+      document.getElementById('gmFatherInput').value = state.gmFather || '';
+      document.getElementById('gfMotherInput').value = state.gfMother || '';
+      document.getElementById('gmMotherInput').value = state.gmMother || '';
+
       document.getElementById('toggleGpBtn').addEventListener('click', () => {
         const panel = document.getElementById('gpPanel');
         const chev = document.getElementById('gpChevron');
-        const isHidden = panel.classList.toggle('hidden');
-        chev.style.transform = isHidden ? 'rotate(0deg)' : 'rotate(180deg)';
+        const isOpen = panel.classList.toggle('open');
+        chev.style.transform = isOpen ? 'rotate(180deg)' : 'rotate(0deg)';
+      });
+
+      document.getElementById('clearGpBtn').addEventListener('click', () => {
+        ['gfFather', 'gmFather', 'gfMother', 'gmMother'].forEach((k) => { state[k] = ''; });
+        ['gfFatherInput', 'gmFatherInput', 'gfMotherInput', 'gmMotherInput'].forEach((id) => {
+          document.getElementById(id).value = '';
+        });
+        saveState();
+        renderForecast();
+        showToast('Рост бабушек и дедушек очищен');
       });
 
       [
@@ -2174,6 +2234,13 @@
         ctx.fillStyle = '#f5f5f5';
         ctx.font = '700 48px Inter, sans-serif';
         ctx.fillText('@heightlab_test_bot', W / 2, 1785);
+
+        const imgEl = document.getElementById('storyImgPreview');
+        if (imgEl) {
+          try {
+            imgEl.src = canvas.toDataURL('image/png');
+          } catch (e) {}
+        }
       }
 
       const storyModal = document.getElementById('storyModal');
@@ -2199,15 +2266,33 @@
         const canvas = document.getElementById('storyCanvas');
         if (!canvas) return;
         try {
-          const link = document.createElement('a');
-          link.download = 'heightlab_forecast.png';
-          link.href = canvas.toDataURL('image/png');
-          document.body.appendChild(link);
-          link.click();
-          document.body.removeChild(link);
-          showToast('Карточка PNG сохранена');
+          canvas.toBlob(async (blob) => {
+            if (!blob) {
+              showToast('Зажми или нажми ПКМ по картинке → Сохранить');
+              return;
+            }
+            const file = new File([blob], 'heightlab_forecast.png', { type: 'image/png' });
+            if (navigator.canShare && navigator.canShare({ files: [file] })) {
+              try {
+                await navigator.share({ files: [file], title: 'HeightLab' });
+                showToast('Карточка отправлена');
+                return;
+              } catch (shareErr) {
+                if (shareErr && shareErr.name === 'AbortError') return;
+              }
+            }
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.download = 'heightlab_forecast.png';
+            link.href = url;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            setTimeout(() => URL.revokeObjectURL(url), 1500);
+            showToast('Если не скачалось — ПКМ по картинке → Сохранить');
+          }, 'image/png');
         } catch (e) {
-          showToast('Не удалось скачать PNG');
+          showToast('Нажми ПКМ по картинке → Сохранить как…');
         }
       });
 
