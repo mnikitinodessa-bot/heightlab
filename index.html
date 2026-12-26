@@ -650,6 +650,26 @@
           </div>
           <div id="bedtimeCards" class="grid grid-cols-3 gap-2"></div>
         </div>
+
+        <!-- Import / Export Sleep History (CSV / JSON) -->
+        <div class="card p-4 space-y-2.5">
+          <div>
+            <h3 class="text-[14px] font-semibold">Импорт истории сна (CSV / JSON)</h3>
+            <p class="text-[11px] mt-0.5 leading-relaxed" style="color: var(--tg-hint);">
+              Загрузи выгрузку из OHealth / Health Connect или свой файл формата <code class="text-white/80">дата, часы</code> — сетка заполнится автоматически.
+            </p>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <label for="sleepImportInput" class="cursor-pointer py-2.5 px-3 rounded-xl text-[12.5px] font-semibold text-white text-center transition active:scale-[0.98]" style="background: #2ea6ff;">
+              Импорт CSV / JSON
+            </label>
+            <input id="sleepImportInput" type="file" accept=".csv,.json,.txt" class="hidden" />
+            <button id="sleepExportBtn" type="button" class="py-2.5 px-3 rounded-xl text-[12.5px] font-medium border border-white/[0.08] transition active:scale-[0.98]" style="background: var(--tg-surface-2); color: #f5f5f5;">
+              Экспорт JSON
+            </button>
+          </div>
+          <div id="sleepImportStatus" class="text-[11px] hidden" style="color: var(--tg-green);"></div>
+        </div>
       </section>
 
       <!-- TAB 2: ADVICE -->
@@ -2283,6 +2303,132 @@
           });
           saveState();
         });
+      });
+
+      // Smart Sleep CSV / JSON importer & exporter
+      function parseDateToISO(raw) {
+        const s = String(raw || '').trim();
+        let m = s.match(/^(\d{4})[-\/.](\d{1,2})[-\/.](\d{1,2})/);
+        if (m) return `${m[1]}-${m[2].padStart(2, '0')}-${m[3].padStart(2, '0')}`;
+        m = s.match(/^(\d{1,2})[-\/.](\d{1,2})[-\/.](\d{4})/);
+        if (m) return `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`;
+        const d = new Date(s);
+        if (!isNaN(d.getTime())) return toLocalISO(d);
+        return null;
+      }
+
+      function parseDurationToHours(raw) {
+        if (typeof raw === 'number' && !isNaN(raw)) {
+          if (raw > 24 && raw <= 1000) return Number((raw / 60).toFixed(2)); // minutes
+          if (raw > 1000) return Number((raw / 3600).toFixed(2)); // seconds
+          return Number(raw.toFixed(2));
+        }
+        const s = String(raw || '').trim().replace(',', '.');
+        const hm = s.match(/^(\d{1,2}):(\d{2})$/);
+        if (hm) return Number((parseInt(hm[1], 10) + parseInt(hm[2], 10) / 60).toFixed(2));
+        const num = parseFloat(s);
+        if (isNaN(num)) return null;
+        if (num > 24 && num <= 1000) return Number((num / 60).toFixed(2));
+        if (num > 1000) return Number((num / 3600).toFixed(2));
+        return Number(num.toFixed(2));
+      }
+
+      function importSleepText(text) {
+        const trimmed = text.trim();
+        let count = 0;
+
+        if (trimmed.startsWith('{') || trimmed.startsWith('[')) {
+          const data = JSON.parse(trimmed);
+          if (Array.isArray(data)) {
+            data.forEach((row) => {
+              if (!row || typeof row !== 'object') return;
+              const iso = parseDateToISO(row.date || row.day || row.startDate || row.startTime || row.start || row.timestamp);
+              const val = parseDurationToHours(row.hours ?? row.durationHours ?? row.sleep ?? row.value ?? row.minutes ?? row.durationMinutes ?? row.duration);
+              if (iso && val != null && val >= 0.5 && val <= 20) {
+                state.sleepLogs[iso] = Number(val.toFixed(1));
+                count++;
+              }
+            });
+          } else {
+            Object.entries(data).forEach(([k, v]) => {
+              const iso = parseDateToISO(k);
+              const val = parseDurationToHours(typeof v === 'object' && v ? (v.hours ?? v.minutes ?? v.duration ?? v.value) : v);
+              if (iso && val != null && val >= 0.5 && val <= 20) {
+                state.sleepLogs[iso] = Number(val.toFixed(1));
+                count++;
+              }
+            });
+          }
+        } else {
+          const lines = trimmed.split(/\r?\n/).filter((l) => l.trim().length > 0);
+          lines.forEach((line) => {
+            const cols = line.split(/[;,\t]/).map((c) => c.trim().replace(/^"|"$/g, ''));
+            if (cols.length < 2) return;
+            let iso = null;
+            let val = null;
+            for (const c of cols) {
+              if (!iso && /\d{4}[-\/.]\d{1,2}[-\/.]\d{1,2}|\d{1,2}[-\/.]\d{1,2}[-\/.]\d{4}/.test(c)) {
+                iso = parseDateToISO(c);
+              } else if (val == null && /^\d{1,2}:\d{2}$|^\d+([.,]\d+)?$/.test(c)) {
+                const candidate = parseDurationToHours(c);
+                if (candidate != null && candidate >= 0.5 && candidate <= 20) val = candidate;
+              }
+            }
+            if (iso && val != null) {
+              state.sleepLogs[iso] = Number(val.toFixed(1));
+              count++;
+            }
+          });
+        }
+
+        return count;
+      }
+
+      document.getElementById('sleepImportInput').addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          const status = document.getElementById('sleepImportStatus');
+          try {
+            const imported = importSleepText(String(reader.result || ''));
+            saveState();
+            renderSleep();
+            scrollSleepToToday();
+            status.classList.remove('hidden');
+            if (imported > 0) {
+              status.style.color = '#31c48d';
+              status.textContent = `Импортировано ночей: ${imported}`;
+              showToast(`Загружено ночей: ${imported}`);
+            } else {
+              status.style.color = '#f5a623';
+              status.textContent = 'Не нашли даты и часы сна в файле — проверь формат (напр. 2026-07-01,8.5).';
+            }
+          } catch (err) {
+            status.classList.remove('hidden');
+            status.style.color = '#ef5350';
+            status.textContent = 'Ошибка чтения файла. Проверь формат CSV или JSON.';
+          }
+          e.target.value = '';
+        };
+        reader.readAsText(file, 'utf-8');
+      });
+
+      document.getElementById('sleepExportBtn').addEventListener('click', () => {
+        try {
+          const blob = new Blob([JSON.stringify(state.sleepLogs, null, 2)], { type: 'application/json' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = 'heightlab_sleep_backup.json';
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          URL.revokeObjectURL(url);
+          showToast('Резервная копия сохранена');
+        } catch (e) {
+          showToast('Не удалось сохранить файл');
+        }
       });
 
       // Initial render
