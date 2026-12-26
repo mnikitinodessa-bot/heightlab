@@ -174,6 +174,64 @@
       -ms-overflow-style: none;
       scrollbar-width: none;
     }
+
+    .stage-card {
+      background: var(--tg-surface-2);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      border-radius: 12px;
+      padding: 10px 11px;
+      text-align: left;
+      transition: border-color 0.16s ease, background 0.16s ease;
+    }
+
+    .stage-card.active {
+      border-color: rgba(46, 166, 255, 0.65);
+      background: rgba(46, 166, 255, 0.12);
+    }
+
+    .blur-locked {
+      filter: blur(5px);
+      user-select: none;
+      pointer-events: none;
+    }
+
+    .sleep-grid-scroll {
+      overflow-x: auto;
+      padding-bottom: 4px;
+    }
+
+    .sleep-grid {
+      display: grid;
+      grid-template-rows: repeat(7, 8px);
+      grid-auto-flow: column;
+      grid-auto-columns: 8px;
+      gap: 3px;
+      width: max-content;
+    }
+
+    .sleep-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #1f2b38;
+      cursor: pointer;
+      transition: transform 0.12s ease;
+      border: none;
+      padding: 0;
+    }
+
+    .sleep-dot:hover,
+    .sleep-dot.selected {
+      transform: scale(1.45);
+      outline: 1.5px solid #ffffff;
+      outline-offset: 1px;
+    }
+
+    .sleep-dot.lvl-1 { background: #ef4444; } /* < 6 ч */
+    .sleep-dot.lvl-2 { background: #2c6b66; } /* 6 - 6.9 ч */
+    .sleep-dot.lvl-3 { background: #1f9d63; } /* 7 - 7.9 ч */
+    .sleep-dot.lvl-4 { background: #34d399; } /* 8 - 8.9 ч */
+    .sleep-dot.lvl-5 { background: #f59e0b; } /* 9+ ч */
   </style>
 </head>
 <body>
@@ -210,23 +268,48 @@
       <section id="tab-forecast" class="tab-panel active space-y-4">
         <!-- Hero Prediction Card -->
         <div class="card p-4 relative overflow-hidden">
-          <div class="absolute -top-12 -right-12 w-36 h-36 rounded-full opacity-15 pointer-events-none" style="background: radial-gradient(circle, #2ea6ff, transparent 70%);"></div>
+          <div class="absolute -top-14 -right-14 w-36 h-36 rounded-full opacity-10 pointer-events-none" style="background: radial-gradient(circle, #2ea6ff, transparent 70%);"></div>
           <div class="flex items-start justify-between gap-3">
             <div>
-              <div class="text-[12px] font-medium mb-1" style="color: var(--tg-hint);">Прогноз к 20 годам</div>
+              <div class="text-[11px] font-semibold uppercase tracking-wider mb-1" style="color: var(--tg-accent);">Модель · Таннер + ВОЗ</div>
+              <div class="text-[12px] font-medium mb-0.5" style="color: var(--tg-hint);">Итоговый ориентир</div>
               <div class="flex items-baseline gap-1.5">
-                <span id="predictedHeight" class="text-[38px] font-bold tracking-tight leading-none">180</span>
+                <span id="predictedHeight" class="text-[40px] font-bold tracking-tight leading-none">180.0</span>
                 <span class="text-[16px] font-medium" style="color: var(--tg-hint);">см</span>
               </div>
-              <div class="text-[12px] mt-1.5" style="color: var(--tg-hint);">
-                Коридор генетики: <span id="heightRange" class="text-white/85 font-medium">172–189 см</span>
+              <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11.5px] font-medium mt-2" style="background: rgba(46, 166, 255, 0.12); color: #7cc4fa;">
+                Диапазон: <span id="heightRange" class="font-semibold text-white/95">172.0–189.0 см</span>
               </div>
             </div>
             <div class="text-right">
               <div class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[12px] font-semibold" style="background: rgba(49, 196, 141, 0.14); color: var(--tg-green);">
-                <span id="growthLeft">+12 см</span>
+                <span id="growthLeft">+12.0 см</span>
               </div>
-              <div class="text-[11px] mt-1.5" style="color: var(--tg-hint);">потенциал роста</div>
+              <div class="text-[11px] mt-1.5" style="color: var(--tg-hint);">потенциал</div>
+            </div>
+          </div>
+
+          <!-- 3-Tile KPI Strip -->
+          <div class="grid grid-cols-3 gap-2 mt-4">
+            <div class="card-inner p-2.5">
+              <div class="text-[10px] uppercase tracking-wide" style="color: var(--tg-hint);">База Таннера</div>
+              <div id="kpiBase" class="text-[15px] font-bold mt-1">178 см</div>
+            </div>
+            <div class="card-inner p-2.5">
+              <div class="text-[10px] uppercase tracking-wide" style="color: var(--tg-hint);">Потенциал</div>
+              <div id="kpiPotential" class="text-[15px] font-bold mt-1" style="color: var(--tg-green);">+12.0 см</div>
+            </div>
+            <div class="card-inner p-2.5">
+              <div class="text-[10px] uppercase tracking-wide" style="color: var(--tg-hint);">Сверстники</div>
+              <div id="kpiPercentile" class="text-[15px] font-bold mt-1" style="color: var(--tg-accent);">65%</div>
+            </div>
+          </div>
+
+          <!-- Peer Percentile Bar -->
+          <div class="mt-3.5">
+            <div id="percentileText" class="text-[12px] font-medium mb-1.5">Выше 65% сверстников (средний рост)</div>
+            <div class="h-1.5 rounded-full overflow-hidden" style="background: #232e3c;">
+              <div id="percentileBar" class="h-full rounded-full transition-all duration-300" style="width: 65%; background: linear-gradient(90deg, #2ea6ff, #31c48d);"></div>
             </div>
           </div>
 
@@ -253,6 +336,29 @@
           </div>
         </div>
 
+        <!-- Current vs Optimal Mode Comparison -->
+        <div class="card p-4 space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <h2 class="text-[14px] font-semibold">Текущий vs оптимальный режим</h2>
+              <p class="text-[11px]" style="color: var(--tg-hint);">Привычки не ломают генетику, но помогают добрать ~1–2 см и держать осанку</p>
+            </div>
+            <span id="optDiffBadge" class="text-[11.5px] font-semibold px-2.5 py-1 rounded-full shrink-0" style="background: rgba(49, 196, 141, 0.14); color: var(--tg-green);">+0.8 см</span>
+          </div>
+          <div class="grid grid-cols-2 gap-2.5">
+            <div class="card-inner p-3">
+              <div class="text-[10.5px] uppercase tracking-wide" style="color: var(--tg-hint);">Сейчас</div>
+              <div id="cmpCurrentVal" class="text-[20px] font-bold mt-1">180.0 см</div>
+              <div id="cmpCurrentSub" class="text-[11px] mt-0.5" style="color: var(--tg-hint);">Режим: 76%</div>
+            </div>
+            <div class="card-inner p-3" style="border-color: rgba(49, 196, 141, 0.28); background: rgba(49, 196, 141, 0.06);">
+              <div class="text-[10.5px] uppercase tracking-wide" style="color: var(--tg-green);">При идеальном</div>
+              <div id="cmpOptimalVal" class="text-[20px] font-bold mt-1 text-white">180.8 см</div>
+              <div class="text-[11px] mt-0.5" style="color: var(--tg-hint);">Сон 8.5ч · спорт 5д</div>
+            </div>
+          </div>
+        </div>
+
         <!-- Growth Curve Chart -->
         <div class="card p-4">
           <div class="flex items-center justify-between mb-3">
@@ -264,6 +370,13 @@
           </div>
           <div class="relative h-48">
             <canvas id="growthChart"></canvas>
+          </div>
+          <div class="flex items-center justify-between text-[11px] mt-2.5 pt-2 border-t border-white/[0.05]" style="color: var(--tg-hint);">
+            <div class="flex items-center gap-3">
+              <span class="inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-full" style="background: #2ea6ff;"></span>Твой прогноз</span>
+              <span class="inline-flex items-center gap-1.5"><span class="w-3 border-t border-dashed border-white/45 inline-block"></span>Средний (ВОЗ)</span>
+            </div>
+            <span id="curveLegendRange" class="font-medium text-white/80">172–189 см</span>
           </div>
         </div>
 
@@ -284,7 +397,7 @@
                 <span style="color: var(--tg-hint);">Возраст</span>
                 <span class="font-semibold"><span id="ageVal">15</span> лет</span>
               </div>
-              <input id="ageInput" type="range" min="10" max="21" value="15" />
+              <input id="ageInput" type="range" min="10" max="21" step="0.5" value="15" />
             </div>
 
             <!-- Current Height -->
@@ -311,6 +424,57 @@
                   <span class="text-[16px] font-semibold"><span id="motherVal">165</span> см</span>
                 </div>
                 <input id="motherInput" type="range" min="140" max="195" value="165" />
+              </div>
+            </div>
+
+            <!-- Growth Spurt Stage -->
+            <div class="pt-2 border-t border-white/[0.06] space-y-2">
+              <div class="text-[11px] font-semibold uppercase tracking-wider" style="color: var(--tg-hint);">Стадия скачка роста</div>
+              <div class="grid grid-cols-2 gap-2" id="stageGrid">
+                <button type="button" data-stage="pre" class="stage-card">
+                  <div class="text-[12.5px] font-semibold text-white">Ещё не начался</div>
+                  <div class="text-[10.5px] mt-0.5" style="color: var(--tg-hint);">Поздний старт — выше запас</div>
+                </button>
+                <button type="button" data-stage="active" class="stage-card active">
+                  <div class="text-[12.5px] font-semibold text-white">Активный скачок</div>
+                  <div class="text-[10.5px] mt-0.5" style="color: var(--tg-hint);">+6–10 см за год</div>
+                </button>
+                <button type="button" data-stage="ending" class="stage-card">
+                  <div class="text-[12.5px] font-semibold text-white">Завершается</div>
+                  <div class="text-[10.5px] mt-0.5" style="color: var(--tg-hint);">+1–3 см в год (после пика)</div>
+                </button>
+                <button type="button" data-stage="done" class="stage-card">
+                  <div class="text-[12.5px] font-semibold text-white">Уже завершён</div>
+                  <div class="text-[10.5px] mt-0.5" style="color: var(--tg-hint);">Фокус на осанке</div>
+                </button>
+              </div>
+            </div>
+
+            <!-- Grandparents Accordion (Optional) -->
+            <div class="pt-1">
+              <button id="toggleGpBtn" type="button" class="w-full flex items-center justify-between py-2 text-[12.5px] font-medium" style="color: var(--tg-hint);">
+                <span>Рост бабушек и дедушек (опционально)</span>
+                <svg id="gpChevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="transition-transform">
+                  <polyline points="6 9 12 15 18 9" />
+                </svg>
+              </button>
+              <div id="gpPanel" class="hidden grid grid-cols-2 gap-2.5 pt-1 pb-1">
+                <div>
+                  <label class="text-[11px] block mb-1" style="color: var(--tg-hint);">Дедушка (папа)</label>
+                  <input id="gfFatherInput" type="number" min="140" max="220" placeholder="напр. 182" class="w-full px-3 py-2 rounded-xl text-[13px] outline-none border border-white/[0.08] focus:border-[#2ea6ff]" style="background: var(--tg-surface-2); color: #fff;" />
+                </div>
+                <div>
+                  <label class="text-[11px] block mb-1" style="color: var(--tg-hint);">Бабушка (папа)</label>
+                  <input id="gmFatherInput" type="number" min="135" max="205" placeholder="напр. 166" class="w-full px-3 py-2 rounded-xl text-[13px] outline-none border border-white/[0.08] focus:border-[#2ea6ff]" style="background: var(--tg-surface-2); color: #fff;" />
+                </div>
+                <div>
+                  <label class="text-[11px] block mb-1" style="color: var(--tg-hint);">Дедушка (мама)</label>
+                  <input id="gfMotherInput" type="number" min="140" max="220" placeholder="напр. 178" class="w-full px-3 py-2 rounded-xl text-[13px] outline-none border border-white/[0.08] focus:border-[#2ea6ff]" style="background: var(--tg-surface-2); color: #fff;" />
+                </div>
+                <div>
+                  <label class="text-[11px] block mb-1" style="color: var(--tg-hint);">Бабушка (мама)</label>
+                  <input id="gmMotherInput" type="number" min="135" max="205" placeholder="напр. 162" class="w-full px-3 py-2 rounded-xl text-[13px] outline-none border border-white/[0.08] focus:border-[#2ea6ff]" style="background: var(--tg-surface-2); color: #fff;" />
+                </div>
               </div>
             </div>
 
@@ -346,10 +510,146 @@
           </button>
         </div>
 
+        <!-- Free Personal Plan -->
+        <div class="card p-4 space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <h2 class="text-[14px] font-semibold">План на ближайшие 30 дней</h2>
+            <span class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full" style="background: rgba(49, 196, 141, 0.14); color: var(--tg-green);">Бесплатно</span>
+          </div>
+          <p id="stageSummaryText" class="text-[12.5px] leading-relaxed" style="color: var(--tg-hint);">
+            Ты сейчас в важной фазе роста — именно сейчас сон, белок и регулярная активность сильнее всего влияют на итог.
+          </p>
+
+          <div id="planItems" class="space-y-2.5">
+            <div class="card-inner p-3">
+              <div class="text-[12.5px] font-semibold">1. Сон и восстановление</div>
+              <div id="planSleepText" class="text-[11.5px] mt-1 leading-relaxed" style="color: var(--tg-hint);">Ложиться до 23:30, стабильно 8–9 часов сна и прохладная комната 18–20 °C.</div>
+            </div>
+            <div class="card-inner p-3">
+              <div class="text-[12.5px] font-semibold">2. Питание и база</div>
+              <div id="planNutritionText" class="text-[11.5px] mt-1 leading-relaxed" style="color: var(--tg-hint);">Белок в каждом приёме пищи (яйца, мясо, рыба, творог), кальций и витамин D без жёстких диет.</div>
+            </div>
+            <div class="card-inner p-3">
+              <div class="text-[12.5px] font-semibold">3. Нагрузка и осанка</div>
+              <div id="planSportText" class="text-[11.5px] mt-1 leading-relaxed" style="color: var(--tg-hint);">3–5 тренировок в неделю (прыжки, плавание, игровой спорт) и вис на турнике 2×30 сек каждый день.</div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2.5 pt-1">
+            <button id="addPlanToTrackerBtn" type="button" class="py-2.5 px-3 rounded-xl text-[12.5px] font-semibold text-white transition active:scale-[0.98]" style="background: #2ea6ff;">
+              Добавить в трекер
+            </button>
+            <button id="inviteUnlockBtn" type="button" class="py-2.5 px-3 rounded-xl text-[12.5px] font-medium transition active:scale-[0.98]" style="background: var(--tg-surface-2); color: var(--tg-text); border: 1px solid rgba(255,255,255,0.08);">
+              Поделиться с другом
+            </button>
+          </div>
+        </div>
+
         <!-- Subtle Disclaimer -->
         <p class="text-[11px] leading-relaxed px-1" style="color: var(--tg-hint);">
           Расчёт основан на формуле целевого роста по родителям (Mid-Parental Height) и является ориентировочной оценкой. Точный прогноз зависит от зон роста и генетики — при вопросах обратитесь к врачу.
         </p>
+      </section>
+
+      <!-- TAB: SLEEP -->
+      <section id="tab-sleep" class="tab-panel space-y-4">
+        <!-- Year Heatmap Card (like GitHub/sleep dot grid) -->
+        <div class="card p-4 space-y-3">
+          <div class="flex items-baseline justify-between gap-2">
+            <div>
+              <h2 class="text-[20px] font-bold leading-none tracking-tight" id="sleepYearTitle">2026</h2>
+              <div class="text-[11px] mt-1" style="color: var(--tg-hint);">Сетка сна за год · нажми на любую точку</div>
+            </div>
+            <span id="sleepNightsCount" class="text-[11.5px] font-medium" style="color: var(--tg-hint);">0 ночей</span>
+          </div>
+
+          <div class="p-3 rounded-xl border border-white/[0.06]" style="background: #0a1017;">
+            <div class="sleep-grid-scroll scrollbar-none" id="sleepScrollBox">
+              <div id="sleepMonthsRow" class="flex text-[9.5px] mb-1.5" style="color: var(--tg-hint); width: max-content;"></div>
+              <div id="sleepHeatmap" class="sleep-grid"></div>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-x-3 gap-y-1.5 mt-3 pt-2.5 border-t border-white/[0.06] text-[10.5px]" style="color: var(--tg-hint);">
+              <span>Часы сна</span>
+              <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full" style="background: #ef4444;"></span>&lt; 6 ч</span>
+              <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full" style="background: #2c6b66;"></span>6 ч</span>
+              <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full" style="background: #1f9d63;"></span>7 ч</span>
+              <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full" style="background: #34d399;"></span>8 ч</span>
+              <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full" style="background: #f59e0b;"></span>9 ч+</span>
+            </div>
+          </div>
+
+          <!-- Stats Strip -->
+          <div class="grid grid-cols-3 gap-2">
+            <div class="card-inner p-2.5">
+              <div class="text-[10px] uppercase tracking-wide" style="color: var(--tg-hint);">Среднее</div>
+              <div id="sleepAvgVal" class="text-[15px] font-bold mt-0.5">—</div>
+            </div>
+            <div class="card-inner p-2.5">
+              <div class="text-[10px] uppercase tracking-wide" style="color: var(--tg-hint);">8+ часов</div>
+              <div id="sleepGoodDaysVal" class="text-[15px] font-bold mt-0.5" style="color: var(--tg-green);">0 дн</div>
+            </div>
+            <div class="card-inner p-2.5">
+              <div class="text-[10px] uppercase tracking-wide" style="color: var(--tg-hint);">Стрик 8+</div>
+              <div id="sleepStreakVal" class="text-[15px] font-bold mt-0.5" style="color: #f59e0b;">0 дн</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Daily Sleep Logger -->
+        <div class="card p-4 space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <h3 class="text-[14px] font-semibold">Записать сон</h3>
+              <div class="text-[11px]" style="color: var(--tg-hint);">Выбери дату и сколько проспал</div>
+            </div>
+            <input id="sleepDateInput" type="date" class="px-2.5 py-1.5 rounded-lg text-[12px] outline-none border border-white/[0.08]" style="background: var(--tg-surface-2); color: #fff;" />
+          </div>
+
+          <div>
+            <div class="flex items-baseline justify-between mb-1.5">
+              <span class="text-[12.5px]" style="color: var(--tg-hint);">Длительность</span>
+              <span class="text-[18px] font-bold"><span id="sleepLogHoursText">8.0</span> <span class="text-[12px] font-medium" style="color: var(--tg-hint);">ч</span></span>
+            </div>
+            <input id="sleepLogSlider" type="range" min="3" max="12" step="0.5" value="8" />
+            <div class="flex justify-between text-[10px] mt-1" style="color: var(--tg-hint);">
+              <span>3 ч</span>
+              <span>6 ч</span>
+              <span>8 ч</span>
+              <span>9 ч+</span>
+              <span>12 ч</span>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-5 gap-1.5">
+            <button type="button" data-sleep-quick="5" class="py-1.5 rounded-lg text-[12px] font-medium border border-white/[0.06]" style="background: rgba(239,68,68,0.14); color: #f87171;">5 ч</button>
+            <button type="button" data-sleep-quick="6" class="py-1.5 rounded-lg text-[12px] font-medium border border-white/[0.06]" style="background: rgba(44,107,102,0.22); color: #6ee7b7;">6 ч</button>
+            <button type="button" data-sleep-quick="7" class="py-1.5 rounded-lg text-[12px] font-medium border border-white/[0.06]" style="background: rgba(31,157,99,0.2); color: #4ade80;">7 ч</button>
+            <button type="button" data-sleep-quick="8" class="py-1.5 rounded-lg text-[12px] font-medium border border-white/[0.06]" style="background: rgba(52,211,153,0.2); color: #34d399;">8 ч</button>
+            <button type="button" data-sleep-quick="9" class="py-1.5 rounded-lg text-[12px] font-medium border border-white/[0.06]" style="background: rgba(245,158,11,0.2); color: #fbbf24;">9 ч+</button>
+          </div>
+
+          <div class="flex gap-2">
+            <button id="saveSleepLogBtn" type="button" class="flex-1 py-2.5 rounded-xl text-[13px] font-semibold text-white transition active:scale-[0.98]" style="background: #2ea6ff;">
+              Сохранить в сетку
+            </button>
+            <button id="deleteSleepLogBtn" type="button" class="px-3.5 py-2.5 rounded-xl text-[12.5px] font-medium border border-white/[0.08] transition hover:bg-white/5" style="color: var(--tg-hint);">
+              Очистить
+            </button>
+          </div>
+        </div>
+
+        <!-- Bedtime Calculator (Sleep Cycles) -->
+        <div class="card p-4 space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <h3 class="text-[14px] font-semibold">Во сколько лечь спать</h3>
+              <p class="text-[11px]" style="color: var(--tg-hint);">Расчёт по циклам 90 мин (+15 мин на засыпание)</p>
+            </div>
+            <input id="wakeTimeInput" type="time" value="07:30" class="px-2.5 py-1.5 rounded-lg text-[13px] font-semibold outline-none border border-white/[0.08]" style="background: var(--tg-surface-2); color: #fff;" />
+          </div>
+          <div id="bedtimeCards" class="grid grid-cols-3 gap-2"></div>
+        </div>
       </section>
 
       <!-- TAB 2: ADVICE -->
@@ -404,18 +704,35 @@
 
       <!-- TAB 4: HISTORY & BOT SETUP -->
       <section id="tab-history" class="tab-panel space-y-4">
-        <div class="card p-4">
-          <h2 class="text-[15px] font-semibold">Динамика замеров</h2>
-          <p class="text-[12px] mb-3" style="color: var(--tg-hint);">История сохранённого роста</p>
+        <div class="card p-4 space-y-3">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <h2 class="text-[15px] font-semibold">Динамика замеров</h2>
+              <p class="text-[12px]" style="color: var(--tg-hint);">История сохранённого роста</p>
+            </div>
+            <span id="velocityBadge" class="text-[11px] font-semibold px-2.5 py-1 rounded-full shrink-0" style="background: rgba(46, 166, 255, 0.14); color: var(--tg-accent);">+0.0 см/мес</span>
+          </div>
           <div class="relative h-40">
             <canvas id="historyChart"></canvas>
+          </div>
+          <div id="velocityNote" class="text-[11.5px] leading-relaxed" style="color: var(--tg-hint);">
+            Добавляй замеры утром и вечером, чтобы видеть реальный темп роста и разницу из-за осанки.
           </div>
         </div>
 
         <!-- Quick Log Form -->
-        <form id="quickLogForm" class="card p-3.5 flex items-center gap-2">
-          <input id="quickHeightInput" type="number" min="120" max="220" step="0.5" placeholder="Рост, см (напр. 168.5)" class="flex-1 px-3 py-2 rounded-xl text-[13px] outline-none border border-white/[0.08] focus:border-[#2ea6ff]" style="background: var(--tg-surface-2); color: #fff;" />
-          <button type="submit" class="px-3.5 py-2 rounded-xl text-[13px] font-semibold text-white shrink-0 transition active:scale-95" style="background: var(--tg-accent);">Записать</button>
+        <form id="quickLogForm" class="card p-3.5 space-y-2.5">
+          <div class="flex items-center gap-2">
+            <input id="quickHeightInput" type="number" min="120" max="220" step="0.5" placeholder="Рост, см (напр. 180.5)" class="flex-1 px-3 py-2 rounded-xl text-[13px] outline-none border border-white/[0.08] focus:border-[#2ea6ff]" style="background: var(--tg-surface-2); color: #fff;" />
+            <button type="submit" class="px-3.5 py-2 rounded-xl text-[13px] font-semibold text-white shrink-0 transition active:scale-95" style="background: var(--tg-accent);">Записать</button>
+          </div>
+          <div class="flex items-center gap-2">
+            <div class="inline-flex p-0.5 rounded-lg" style="background: var(--tg-surface-2);">
+              <button type="button" data-log-time="morning" class="log-time-btn seg-btn active px-3 py-1 rounded-md text-[11.5px] font-medium">Утро</button>
+              <button type="button" data-log-time="evening" class="log-time-btn seg-btn px-3 py-1 rounded-md text-[11.5px] font-medium text-white/70">Вечер</button>
+            </div>
+            <input id="quickDateInput" type="date" class="flex-1 px-2.5 py-1 rounded-lg text-[11.5px] outline-none border border-white/[0.08]" style="background: var(--tg-surface-2); color: #fff;" />
+          </div>
         </form>
 
         <div id="historyList" class="space-y-2.5"></div>
@@ -437,13 +754,19 @@
     </main>
 
     <!-- Bottom Telegram-style Navigation -->
-    <nav class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[440px] z-40 border-t border-white/[0.07] px-2 py-2 grid grid-cols-4" style="background: rgba(14, 22, 33, 0.96); backdrop-filter: blur(12px);">
+    <nav class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[440px] z-40 border-t border-white/[0.07] px-1.5 py-2 grid grid-cols-5" style="background: rgba(14, 22, 33, 0.96); backdrop-filter: blur(12px);">
       <button type="button" data-tab="forecast" class="nav-btn active flex flex-col items-center gap-1 py-1">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <polyline points="22 7 13.5 15.5 8.5 10.5 2 17" />
           <polyline points="16 7 22 7 22 13" />
         </svg>
-        <span class="text-[10.5px] font-medium">Прогноз</span>
+        <span class="text-[10px] font-medium">Прогноз</span>
+      </button>
+      <button type="button" data-tab="sleep" class="nav-btn flex flex-col items-center gap-1 py-1">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
+        </svg>
+        <span class="text-[10px] font-medium">Сон</span>
       </button>
       <button type="button" data-tab="advice" class="nav-btn flex flex-col items-center gap-1 py-1">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -543,7 +866,16 @@
         currentHeight: 168,
         fatherHeight: 178,
         motherHeight: 165,
+        stage: 'active',
+        gfFather: '',
+        gmFather: '',
+        gfMother: '',
+        gmMother: '',
+        planUnlocked: false,
         sleep: 8,
+        sleepLogs: {},
+        wakeTime: '07:30',
+        logTimeOfDay: 'morning',
         sport: 4,
         nutrition: 4,
         adviceFilter: 'all',
@@ -561,7 +893,8 @@
             ...JSON.parse(JSON.stringify(defaultState)),
             ...parsed,
             habits: Array.isArray(parsed.habits) && parsed.habits.length ? parsed.habits : defaultHabits,
-            history: Array.isArray(parsed.history) ? parsed.history : defaultHistory
+            history: Array.isArray(parsed.history) ? parsed.history : defaultHistory,
+            sleepLogs: parsed.sleepLogs && typeof parsed.sleepLogs === 'object' ? parsed.sleepLogs : {}
           };
         } catch (e) {
           return JSON.parse(JSON.stringify(defaultState));
@@ -610,16 +943,48 @@
         toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
       }
 
+      function whoMeanForAge(age, gender) {
+        // Approximate WHO height-for-age median (cm) from 10 to 21
+        const male = [[10,138],[11,143],[12,149],[13,156],[14,164],[15,170],[16,174],[17,176],[18,176.5],[19,176.5],[20,176.5],[21,176.5]];
+        const female = [[10,139],[11,145],[12,151],[13,156],[14,160],[15,162],[16,163],[17,163],[18,163.5],[19,163.5],[20,163.5],[21,163.5]];
+        const tbl = gender === 'male' ? male : female;
+        if (age <= tbl[0][0]) return tbl[0][1];
+        if (age >= tbl[tbl.length - 1][0]) return tbl[tbl.length - 1][1];
+        for (let i = 0; i < tbl.length - 1; i++) {
+          const [a0, h0] = tbl[i];
+          const [a1, h1] = tbl[i + 1];
+          if (age >= a0 && age <= a1) {
+            return h0 + ((age - a0) / (a1 - a0)) * (h1 - h0);
+          }
+        }
+        return tbl[tbl.length - 1][1];
+      }
+
+      function approxPercentile(height, mean, sd) {
+        const z = (height - mean) / sd;
+        // Logistic approximation to normal CDF
+        const p = 1 / (1 + Math.exp(-1.702 * z));
+        return Math.max(1, Math.min(99, Math.round(p * 100)));
+      }
+
       function computeForecast() {
-        const { gender, age, currentHeight, fatherHeight, motherHeight, sleep, sport, nutrition } = state;
+        const { gender, age, currentHeight, fatherHeight, motherHeight, sleep, sport, nutrition, stage } = state;
 
         // Mid-Parental Height (Tanner formula)
-        const mph = gender === 'male'
+        const mphRaw = gender === 'male'
           ? (fatherHeight + motherHeight + 13) / 2
           : (fatherHeight + motherHeight - 13) / 2;
 
-        const minRange = Math.round(mph - 8.5);
-        const maxRange = Math.round(mph + 8.5);
+        // Optional grandparents blend (up to 15% influence if entered)
+        const gpVals = [state.gfFather, state.gmFather, state.gfMother, state.gmMother]
+          .map((v) => parseFloat(v))
+          .filter((v) => !isNaN(v) && v >= 135 && v <= 220);
+        let gpShift = 0;
+        if (gpVals.length > 0) {
+          const gpAvg = gpVals.reduce((a, b) => a + b, 0) / gpVals.length;
+          const gpAdjusted = gender === 'male' ? gpAvg + 6.5 : gpAvg - 6.5;
+          gpShift = (gpAdjusted - mphRaw) * 0.15;
+        }
 
         // Lifestyle score (0..100)
         const sleepTarget = age <= 12 ? 9.5 : (age <= 18 ? 8.5 : 8.0);
@@ -628,34 +993,83 @@
         const nutritionScore = Math.max(0, Math.min(1, (nutrition - 1) / 4));
         const habitScore = Math.round((sleepScore * 0.4 + sportScore * 0.3 + nutritionScore * 0.3) * 100);
 
-        // Maturity end age
+        // Honest stage-based remaining growth cap (cm) — prevents inflating predictions
+        // when the user is already tall early or has already slowed down after peak velocity.
         const endAge = gender === 'male' ? 20 : 18;
-        const remainingFactor = Math.max(0, Math.min(1, (endAge - age) / (endAge - 10)));
+        const yearsLeft = Math.max(0, endAge - age);
+        const remainingFactor = stage === 'done'
+          ? 0
+          : Math.max(0, Math.min(1, yearsLeft / (endAge - 10)));
 
-        // Lifestyle shifts forecast modestly within genetic range
-        const lifestyleShift = ((habitScore - 55) / 45) * 2.5 * remainingFactor;
-        const rawPredicted = Math.max(currentHeight, mph + lifestyleShift);
-        const predicted = age >= endAge ? currentHeight : Math.round(rawPredicted);
-        const growthLeft = Math.max(0, Math.round(predicted - currentHeight));
+        const baseCombined = mphRaw + gpShift;
+        const whoMeanNow = whoMeanForAge(age, gender);
+        const whoMeanAdult = whoMeanForAge(endAge, gender);
+        const whoRemain = Math.max(0, whoMeanAdult - whoMeanNow);
+
+        // Realistic lifestyle impact: helps reach genetic ceiling (~0..1.5 cm while growing)
+        const lifestyleShift = ((habitScore - 60) / 40) * 1.1 * remainingFactor;
+
+        let rawPredicted;
+        let maxReasonableGain;
+
+        if (age >= endAge || stage === 'done') {
+          rawPredicted = currentHeight;
+          maxReasonableGain = 0;
+        } else if (stage === 'ending') {
+          // Post-peak deceleration (e.g., +1 cm over the last year)
+          maxReasonableGain = Math.min(3.5, Math.max(0.5, yearsLeft * 0.65));
+          const targetByMph = Math.max(currentHeight, baseCombined);
+          const blended = currentHeight + Math.min(maxReasonableGain, (targetByMph - currentHeight) * 0.65 + 1.1);
+          rawPredicted = blended + lifestyleShift * 0.6;
+        } else if (stage === 'active') {
+          maxReasonableGain = Math.min(11.0, Math.max(2.0, whoRemain * 0.85));
+          const target = baseCombined * 0.72 + (currentHeight + maxReasonableGain * 0.65) * 0.28;
+          rawPredicted = Math.max(currentHeight, Math.min(currentHeight + maxReasonableGain, target)) + lifestyleShift;
+        } else {
+          // pre-spurt: still has most of pubertal gain ahead
+          maxReasonableGain = Math.min(18.0, Math.max(4.0, whoRemain));
+          const target = baseCombined * 0.75 + (currentHeight + whoRemain) * 0.25;
+          rawPredicted = Math.max(currentHeight, target) + lifestyleShift;
+        }
+
+        const predicted = Number(Math.max(currentHeight, rawPredicted).toFixed(1));
+        const spread = stage === 'done' ? 0.5 : (stage === 'ending' ? 1.8 : 4.5);
+        const minRange = Number(Math.max(currentHeight, predicted - spread).toFixed(1));
+        const maxRange = Number(Math.max(predicted, predicted + spread).toFixed(1));
+        const growthLeft = Number(Math.max(0, predicted - currentHeight).toFixed(1));
+
+        const percentile = approxPercentile(currentHeight, whoMeanNow, age <= 13 ? 7.0 : 6.8);
+
+        const optHeadroom = (age >= endAge || stage === 'done')
+          ? 0
+          : Math.max(0, (1.1 * remainingFactor * (stage === 'ending' ? 0.6 : 1)) - (lifestyleShift * (stage === 'ending' ? 0.6 : 1)));
+        const optimalRaw = predicted + Math.max(0, optHeadroom);
+        const optimalPredicted = Number(optimalRaw.toFixed(1));
+        const optDiff = Number(Math.max(0, optimalPredicted - predicted).toFixed(1));
 
         return {
-          mph: Math.round(mph),
-          minRange: Math.max(currentHeight, minRange),
-          maxRange: Math.max(currentHeight, maxRange),
+          mph: Math.round(mphRaw),
+          minRange,
+          maxRange,
           predicted,
+          optimalPredicted,
+          optDiff,
           growthLeft,
           habitScore,
-          endAge
+          endAge,
+          percentile,
+          gpCount: gpVals.length
         };
       }
 
       function buildCurveData(res) {
-        const startAge = state.age;
+        const startAge = Math.floor(state.age);
         const endAge = Math.max(startAge, 21);
         const labels = [];
         const mainSeries = [];
         const upperSeries = [];
         const lowerSeries = [];
+        const whoSeries = [];
 
         const totalDelta = Math.max(0, res.predicted - state.currentHeight);
         const upperDelta = Math.max(totalDelta, res.maxRange - state.currentHeight);
@@ -670,15 +1084,15 @@
             lowerSeries.push(Number((state.currentHeight + lowerDelta).toFixed(1)));
           } else {
             const t = (a - startAge) / span;
-            // Smooth decelerating growth curve
             const ease = 1 - Math.pow(1 - t, 1.9);
             mainSeries.push(Number((state.currentHeight + totalDelta * ease).toFixed(1)));
             upperSeries.push(Number((state.currentHeight + upperDelta * ease).toFixed(1)));
             lowerSeries.push(Number((state.currentHeight + lowerDelta * ease).toFixed(1)));
           }
+          whoSeries.push(Number(whoMeanForAge(a, state.gender).toFixed(1)));
         }
 
-        return { labels, mainSeries, upperSeries, lowerSeries };
+        return { labels, mainSeries, upperSeries, lowerSeries, whoSeries };
       }
 
       function renderGrowthChart(res) {
@@ -691,6 +1105,7 @@
           growthChart.data.datasets[0].data = curve.upperSeries;
           growthChart.data.datasets[1].data = curve.lowerSeries;
           growthChart.data.datasets[2].data = curve.mainSeries;
+          growthChart.data.datasets[3].data = curve.whoSeries;
           growthChart.update();
           return;
         }
@@ -729,6 +1144,16 @@
                 borderWidth: 2.5,
                 pointRadius: 3,
                 pointHoverRadius: 5,
+                fill: false,
+                tension: 0.35
+              },
+              {
+                label: 'Средний (ВОЗ)',
+                data: curve.whoSeries,
+                borderColor: 'rgba(255, 255, 255, 0.32)',
+                borderDash: [5, 5],
+                borderWidth: 1.5,
+                pointRadius: 0,
                 fill: false,
                 tension: 0.35
               }
@@ -771,11 +1196,56 @@
 
       function renderForecast() {
         const res = computeForecast();
-        document.getElementById('predictedHeight').textContent = res.predicted;
-        document.getElementById('heightRange').textContent = `${res.minRange}–${res.maxRange} см`;
-        document.getElementById('growthLeft').textContent = res.growthLeft > 0 ? `+${res.growthLeft} см` : 'Зоны закрыты';
+        document.getElementById('predictedHeight').textContent = res.predicted.toFixed(1);
+        document.getElementById('heightRange').textContent = `${res.minRange.toFixed(1)}–${res.maxRange.toFixed(1)} см`;
+        document.getElementById('curveLegendRange').textContent = `${res.minRange.toFixed(1)}–${res.maxRange.toFixed(1)} см`;
+        document.getElementById('growthLeft').textContent = res.growthLeft > 0 ? `+${res.growthLeft.toFixed(1)} см` : 'Завершён';
+        document.getElementById('kpiBase').textContent = `${res.mph} см`;
+        document.getElementById('kpiPotential').textContent = res.growthLeft > 0 ? `+${res.growthLeft.toFixed(1)} см` : '0 см';
+        document.getElementById('kpiPercentile').textContent = `${res.percentile}%`;
+
+        let pCat = 'средний рост';
+        if (res.percentile >= 85) pCat = 'очень высокий рост';
+        else if (res.percentile >= 65) pCat = 'выше среднего';
+        else if (res.percentile < 25) pCat = 'ниже среднего';
+        document.getElementById('percentileText').textContent = `Выше ${res.percentile}% сверстников (${pCat})`;
+        document.getElementById('percentileBar').style.width = `${res.percentile}%`;
+
         document.getElementById('habitScoreLabel').textContent = `${res.habitScore}%`;
         document.getElementById('habitScoreBar').style.width = `${res.habitScore}%`;
+
+        // Stage buttons sync
+        document.querySelectorAll('[data-stage]').forEach((btn) => {
+          btn.classList.toggle('active', btn.dataset.stage === state.stage);
+        });
+
+        // Stage narrative
+        const stageTexts = {
+          pre: 'Скачок роста ещё впереди — у тебя высокий запас времени, чтобы выстроить сон, белок и осанку заранее.',
+          active: 'Ты сейчас в самой важной фазе — пике выработки гормона роста. Именно сейчас сон, белок и отсутствие дефицита калорий сильнее всего влияют на итог.',
+          ending: 'Скачок постепенно замедляется, но добрать ещё несколько сантиметров через режим сна, питание и осанку вполне реально.',
+          done: 'Активный рост обычно завершён. Лучшая стратегия сейчас — ровная осанка, декомпрессия спины и здоровье суставов.'
+        };
+        document.getElementById('stageSummaryText').textContent = stageTexts[state.stage] || stageTexts.active;
+
+        // Comparison card
+        document.getElementById('cmpCurrentVal').textContent = `${res.predicted.toFixed(1)} см`;
+        document.getElementById('cmpCurrentSub').textContent = `Режим: ${res.habitScore}%`;
+        document.getElementById('cmpOptimalVal').textContent = `${res.optimalPredicted.toFixed(1)} см`;
+        document.getElementById('optDiffBadge').textContent = res.optDiff > 0 ? `+${res.optDiff.toFixed(1)} см` : 'Максимум';
+
+        // Personalized 30-day plan text
+        document.getElementById('planSleepText').textContent = state.sleep < 8
+          ? `Сейчас у тебя ${state.sleep.toFixed(1)} ч сна — подними хотя бы до 8.0–8.5 ч и ложись до 23:30. Это самый быстрый рычаг.`
+          : `Сон ${state.sleep.toFixed(1)} ч — уже отличная база. Держи стабильный график подъёма и отбоя даже в выходные.`;
+
+        document.getElementById('planNutritionText').textContent = state.nutrition < 4
+          ? 'Добавь белок (яйца, творог, мясо, рыба) и молочные продукты каждый день — без жёстких диет и пропусков завтрака.'
+          : 'Хороший уровень питания. Следи за нормой белка, воды и витамина D (прогулки на солнце или по рекомендации врача).';
+
+        document.getElementById('planSportText').textContent = state.sport < 3
+          ? 'Начни с 3 лёгких тренировок в неделю (прыжки, плавание, пробежка) + вис на турнике по 2×30 сек для осанки.'
+          : 'Отличная активность. Добавь короткую растяжку спины и грудного отдела после тренировок, чтобы держать ровную осанку.';
 
         const noteEl = document.getElementById('growthNote');
         if (state.age >= res.endAge) {
@@ -805,8 +1275,72 @@
         document.getElementById('sleepInput').value = state.sleep;
         document.getElementById('sportInput').value = state.sport;
         document.getElementById('nutritionInput').value = state.nutrition;
+        document.getElementById('gfFatherInput').value = state.gfFather || '';
+        document.getElementById('gmFatherInput').value = state.gmFather || '';
+        document.getElementById('gfMotherInput').value = state.gfMother || '';
+        document.getElementById('gmMotherInput').value = state.gmMother || '';
 
-        document.querySelectorAll('[data-gender]').forEach((btn) => {
+        document.querySelectorAll('[data-stage]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.stage = btn.dataset.stage;
+          saveState();
+          renderForecast();
+        });
+      });
+
+      document.getElementById('toggleGpBtn').addEventListener('click', () => {
+        const panel = document.getElementById('gpPanel');
+        const chev = document.getElementById('gpChevron');
+        const isHidden = panel.classList.toggle('hidden');
+        chev.style.transform = isHidden ? 'rotate(0deg)' : 'rotate(180deg)';
+      });
+
+      [
+        ['gfFatherInput', 'gfFather'],
+        ['gmFatherInput', 'gmFather'],
+        ['gfMotherInput', 'gfMother'],
+        ['gmMotherInput', 'gmMother']
+      ].forEach(([id, key]) => {
+        document.getElementById(id).addEventListener('input', (e) => {
+          state[key] = e.target.value;
+          saveState();
+          renderForecast();
+        });
+      });
+
+      document.getElementById('inviteUnlockBtn').addEventListener('click', () => {
+        const shareText = 'Узнай свой прогноз роста, перцентиль среди сверстников и план привычек в HeightLab!';
+        const url = `https://t.me/share/url?url=${encodeURIComponent('https://t.me/heightlab_test_bot')}&text=${encodeURIComponent(shareText)}`;
+        try {
+          if (window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.openTelegramLink) {
+            window.Telegram.WebApp.openTelegramLink(url);
+          } else {
+            window.open(url, '_blank');
+          }
+        } catch (e) {
+          showToast('Скопируй ссылку: t.me/heightlab_test_bot');
+        }
+      });
+
+      document.getElementById('addPlanToTrackerBtn').addEventListener('click', () => {
+        const planHabits = [
+          { text: 'Сон 8–9 часов (лечь до 23:30)', category: 'Сон' },
+          { text: 'Белок и кальций в рационе', category: 'Питание' },
+          { text: 'Вис на турнике 2×30 сек и осанка', category: 'Осанка' }
+        ];
+        let added = 0;
+        planHabits.forEach((p, idx) => {
+          if (!state.habits.some((h) => h.text.toLowerCase() === p.text.toLowerCase())) {
+            state.habits.push({ id: `plan_${Date.now()}_${idx}`, text: p.text, category: p.category, done: false });
+            added++;
+          }
+        });
+        saveState();
+        renderHabits();
+        showToast(added > 0 ? `Добавлено привычек: ${added}` : 'Все пункты уже в трекере');
+      });
+
+      document.querySelectorAll('[data-gender]').forEach((btn) => {
           const active = btn.dataset.gender === state.gender;
           btn.classList.toggle('active', active);
           btn.classList.toggle('text-white/70', !active);
@@ -1072,7 +1606,7 @@
                     <span>${entry.height} см</span>
                     ${diffHtml}
                   </div>
-                  <div class="text-[11px] mt-0.5" style="color: var(--tg-hint);">${entry.date} · Прогноз: ${entry.predicted} см</div>
+                  <div class="text-[11px] mt-0.5" style="color: var(--tg-hint);">${entry.date}${entry.timeOfDay ? (entry.timeOfDay === 'morning' ? ' · Утро' : ' · Вечер') : ''} · Прогноз: ${entry.predicted} см</div>
                 </div>
                 <button type="button" data-delete-log="${entry.id}" class="p-1.5 rounded-lg opacity-45 hover:opacity-90 transition" aria-label="Удалить">
                   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -1092,6 +1626,27 @@
           });
         }
 
+        // Compute growth velocity (+cm/month)
+        const vBadge = document.getElementById('velocityBadge');
+        const vNote = document.getElementById('velocityNote');
+        const sortedAsc = [...state.history].sort((a, b) => a.date.localeCompare(b.date));
+        if (sortedAsc.length >= 2 && vBadge && vNote) {
+          const first = sortedAsc[0];
+          const last = sortedAsc[sortedAsc.length - 1];
+          const daysDiff = Math.max(1, (new Date(last.date) - new Date(first.date)) / 86400000);
+          const cmDiff = last.height - first.height;
+          const perMonth = (cmDiff / daysDiff) * 30.44;
+          const sign = perMonth > 0 ? '+' : '';
+          vBadge.textContent = `${sign}${perMonth.toFixed(2)} см/мес`;
+          if (perMonth >= 0.6) {
+            vNote.textContent = `Высокий темп (${sign}${cmDiff.toFixed(1)} см за ${Math.round(daysDiff)} дн) — похоже на активный скачок роста.`;
+          } else if (perMonth >= 0.15) {
+            vNote.textContent = `Спокойный рост (${sign}${cmDiff.toFixed(1)} см за ${Math.round(daysDiff)} дн) — фаза замедления или вторая небольшая волна.`;
+          } else {
+            vNote.textContent = `Стабильные показатели (${sign}${cmDiff.toFixed(1)} см за ${Math.round(daysDiff)} дн). Попробуй отмечать замеры в одно и то же время.`;
+          }
+        }
+
         renderHistoryChart();
       }
 
@@ -1101,6 +1656,156 @@
           .replace(/</g, '&lt;')
           .replace(/>/g, '&gt;')
           .replace(/"/g, '&quot;');
+      }
+
+      function toLocalISO(d) {
+        const y = d.getFullYear();
+        const m = String(d.getMonth() + 1).padStart(2, '0');
+        const day = String(d.getDate()).padStart(2, '0');
+        return `${y}-${m}-${day}`;
+      }
+
+      function sleepLevelClass(hours) {
+        if (hours == null || isNaN(hours)) return '';
+        if (hours < 6) return 'lvl-1';
+        if (hours < 7) return 'lvl-2';
+        if (hours < 8) return 'lvl-3';
+        if (hours < 9) return 'lvl-4';
+        return 'lvl-5';
+      }
+
+      let selectedSleepDate = toLocalISO(new Date());
+
+      function renderSleep() {
+        const grid = document.getElementById('sleepHeatmap');
+        const monthsRow = document.getElementById('sleepMonthsRow');
+        if (!grid || !monthsRow) return;
+
+        const year = new Date().getFullYear();
+        document.getElementById('sleepYearTitle').textContent = year;
+
+        const start = new Date(year, 0, 1);
+        const end = new Date(year, 11, 31);
+        const startDay = (start.getDay() + 6) % 7; // Monday = 0
+        const monthNames = ['Янв', 'Фев', 'Мар', 'Апр', 'Май', 'Июн', 'Июл', 'Авг', 'Сен', 'Окт', 'Ноя', 'Дек'];
+
+        const cells = [];
+        const weekMonths = {};
+        for (let i = 0; i < startDay; i++) {
+          cells.push(`<div class="w-[8px] h-[8px]"></div>`);
+        }
+
+        let dayIdx = startDay;
+        let lastMonth = -1;
+        for (let d = new Date(start); d <= end; d.setDate(d.getDate() + 1)) {
+          const iso = toLocalISO(d);
+          const col = Math.floor(dayIdx / 7);
+          const m = d.getMonth();
+          if (m !== lastMonth) {
+            weekMonths[col] = monthNames[m];
+            lastMonth = m;
+          }
+          const h = state.sleepLogs[iso];
+          const lvl = sleepLevelClass(h);
+          const sel = iso === selectedSleepDate ? 'selected' : '';
+          const title = h != null ? `${iso}: ${h} ч` : `${iso}: нет записи`;
+          cells.push(`<button type="button" data-sleep-date="${iso}" title="${title}" class="sleep-dot ${lvl} ${sel}"></button>`);
+          dayIdx++;
+        }
+
+        const totalCols = Math.ceil(dayIdx / 7);
+        const mLabels = [];
+        for (let c = 0; c < totalCols; c++) {
+          mLabels.push(`<div style="width: 11px; flex-shrink: 0;">${weekMonths[c] ? `<span style="white-space:nowrap;">${weekMonths[c]}</span>` : ''}</div>`);
+        }
+        monthsRow.innerHTML = mLabels.join('');
+        grid.innerHTML = cells.join('');
+
+        grid.querySelectorAll('[data-sleep-date]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            selectedSleepDate = btn.dataset.sleepDate;
+            document.getElementById('sleepDateInput').value = selectedSleepDate;
+            const logged = state.sleepLogs[selectedSleepDate];
+            const val = logged != null ? logged : state.sleep;
+            document.getElementById('sleepLogSlider').value = val;
+            document.getElementById('sleepLogHoursText').textContent = Number(val).toFixed(1);
+            renderSleep();
+          });
+        });
+
+        // Stats
+        const entries = Object.entries(state.sleepLogs)
+          .filter(([, v]) => typeof v === 'number' && !isNaN(v));
+        const loggedCount = entries.length;
+        document.getElementById('sleepNightsCount').textContent = `${loggedCount} ночей`;
+
+        if (loggedCount > 0) {
+          const avg = entries.reduce((sum, [, v]) => sum + v, 0) / loggedCount;
+          document.getElementById('sleepAvgVal').textContent = `${avg.toFixed(1)} ч`;
+          const goodDays = entries.filter(([, v]) => v >= 8).length;
+          document.getElementById('sleepGoodDaysVal').textContent = `${goodDays} дн`;
+        } else {
+          document.getElementById('sleepAvgVal').textContent = '—';
+          document.getElementById('sleepGoodDaysVal').textContent = '0 дн';
+        }
+
+        // Streak 8+ hours counting backward from today (or yesterday if today not logged yet)
+        let streak = 0;
+        const cur = new Date();
+        if (state.sleepLogs[toLocalISO(cur)] == null) {
+          cur.setDate(cur.getDate() - 1);
+        }
+        for (let i = 0; i < 366; i++) {
+          const iso = toLocalISO(cur);
+          if (state.sleepLogs[iso] >= 8) {
+            streak++;
+            cur.setDate(cur.getDate() - 1);
+          } else {
+            break;
+          }
+        }
+        document.getElementById('sleepStreakVal').textContent = `${streak} дн`;
+
+        // Sync inputs
+        document.getElementById('sleepDateInput').value = selectedSleepDate;
+        renderBedtimes();
+      }
+
+      function renderBedtimes() {
+        const box = document.getElementById('bedtimeCards');
+        const input = document.getElementById('wakeTimeInput');
+        if (!box || !input) return;
+        const [hh, mm] = (input.value || '07:30').split(':').map(Number);
+        const wakeMin = (isNaN(hh) ? 7 : hh) * 60 + (isNaN(mm) ? 30 : mm);
+
+        const options = [
+          { cycles: 6, label: '9.0 ч', color: '#f59e0b', tag: 'Топ' },
+          { cycles: 5, label: '7.5 ч', color: '#34d399', tag: 'Норм' },
+          { cycles: 4, label: '6.0 ч', color: '#7f91a4', tag: 'Мин.' }
+        ];
+
+        box.innerHTML = options.map((opt) => {
+          const totalBack = opt.cycles * 90 + 15;
+          let bedMin = (wakeMin - totalBack) % 1440;
+          if (bedMin < 0) bedMin += 1440;
+          const bh = String(Math.floor(bedMin / 60)).padStart(2, '0');
+          const bm = String(bedMin % 60).padStart(2, '0');
+          return `
+            <div class="card-inner p-2.5 text-center">
+              <div class="text-[10px] font-semibold" style="color: ${opt.color};">${opt.tag} · ${opt.label}</div>
+              <div class="text-[17px] font-bold mt-1">${bh}:${bm}</div>
+              <div class="text-[10px] mt-0.5" style="color: var(--tg-hint);">${opt.cycles} циклов</div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      function scrollSleepToToday() {
+        const box = document.getElementById('sleepScrollBox');
+        if (!box) return;
+        setTimeout(() => {
+          box.scrollLeft = box.scrollWidth;
+        }, 40);
       }
 
       function switchTab(tabName) {
@@ -1113,6 +1818,7 @@
         });
 
         if (tabName === 'forecast' && growthChart) growthChart.resize();
+        if (tabName === 'sleep') { renderSleep(); scrollSleepToToday(); }
         if (tabName === 'history') {
           renderHistory();
           if (historyChart) setTimeout(() => historyChart.resize(), 40);
@@ -1136,7 +1842,7 @@
       });
 
       const sliderMap = [
-        ['ageInput', 'age', parseInt],
+        ['ageInput', 'age', parseFloat],
         ['currentHeightInput', 'currentHeight', parseInt],
         ['fatherInput', 'fatherHeight', parseInt],
         ['motherInput', 'motherHeight', parseInt],
@@ -1211,9 +1917,11 @@
         }
         const res = computeForecast();
         state.currentHeight = Math.round(val);
+        const chosenDate = document.getElementById('quickDateInput')?.value || toLocalISO(new Date());
         state.history.push({
           id: 'log_' + Date.now(),
-          date: new Date().toISOString().slice(0, 10),
+          date: chosenDate,
+          timeOfDay: state.logTimeOfDay || 'morning',
           height: val,
           predicted: res.predicted
         });
@@ -1514,8 +2222,72 @@
         }
       }
 
+      // Wire Sleep tab controls
+      document.getElementById('sleepLogSlider').addEventListener('input', (e) => {
+        document.getElementById('sleepLogHoursText').textContent = Number(e.target.value).toFixed(1);
+      });
+
+      document.querySelectorAll('[data-sleep-quick]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const val = parseFloat(btn.dataset.sleepQuick);
+          document.getElementById('sleepLogSlider').value = val;
+          document.getElementById('sleepLogHoursText').textContent = val.toFixed(1);
+          state.sleepLogs[selectedSleepDate] = val;
+          saveState();
+          renderSleep();
+          showToast(`Сон ${selectedSleepDate}: ${val} ч`);
+        });
+      });
+
+      document.getElementById('sleepDateInput').addEventListener('change', (e) => {
+        if (!e.target.value) return;
+        selectedSleepDate = e.target.value;
+        const logged = state.sleepLogs[selectedSleepDate];
+        const val = logged != null ? logged : state.sleep;
+        document.getElementById('sleepLogSlider').value = val;
+        document.getElementById('sleepLogHoursText').textContent = Number(val).toFixed(1);
+        renderSleep();
+      });
+
+      document.getElementById('saveSleepLogBtn').addEventListener('click', () => {
+        const val = parseFloat(document.getElementById('sleepLogSlider').value);
+        state.sleepLogs[selectedSleepDate] = val;
+        saveState();
+        renderSleep();
+        showToast(`Сохранено: ${val.toFixed(1)} ч (${selectedSleepDate})`);
+      });
+
+      document.getElementById('deleteSleepLogBtn').addEventListener('click', () => {
+        delete state.sleepLogs[selectedSleepDate];
+        saveState();
+        renderSleep();
+        showToast('Запись очищена');
+      });
+
+      document.getElementById('wakeTimeInput').value = state.wakeTime || '07:30';
+      document.getElementById('wakeTimeInput').addEventListener('input', (e) => {
+        state.wakeTime = e.target.value || '07:30';
+        saveState();
+        renderBedtimes();
+      });
+
+      // Wire Morning / Evening history log buttons
+      document.getElementById('quickDateInput').value = toLocalISO(new Date());
+      document.querySelectorAll('[data-log-time]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.logTimeOfDay = btn.dataset.logTime;
+          document.querySelectorAll('[data-log-time]').forEach((b) => {
+            const active = b.dataset.logTime === state.logTimeOfDay;
+            b.classList.toggle('active', active);
+            b.classList.toggle('text-white/70', !active);
+          });
+          saveState();
+        });
+      });
+
       // Initial render
       renderForecast();
+      renderSleep();
       renderAdvice();
       renderHabits();
       renderHistory();
